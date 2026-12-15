@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { decisionInputError, simulateDecision, type DecisionInputs } from '../../lib/tools/decision-simulation'
 import { type SavedScenario } from '../../lib/tools/decision-scenarios'
+import { eventRevision, type DecisionEvent } from '../../lib/tools/decision-events'
 import { ScenarioLibrary } from './ScenarioLibrary'
 import styles from './DecisionLab.module.css'
 
@@ -12,13 +13,14 @@ const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'curren
 const date = (value: string) => new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'
 const names: Record<keyof DecisionInputs, string> = { price: 'Reference price (USD)', budget: 'Cash budget (USD)', feePercent: 'Fee per transaction (%)', movePercent: 'Final price change (%)', stagedPrice: 'Second-stage price (USD)', strike: 'Option strike (USD)', premium: 'Option premium per unit (USD)', contractUnits: 'Units per option contract' }
 
-export function DecisionLab({ initialQuotes, initialScenario, savedError }: { initialQuotes: DecisionQuote[]; initialScenario?: SavedScenario; savedError?: string | null }) {
+export function DecisionLab({ initialQuotes, initialScenario, initialEvent, eventError, savedError }: { initialQuotes: DecisionQuote[]; initialScenario?: SavedScenario; initialEvent?: DecisionEvent|null; eventError?: string|null; savedError?: string | null }) {
   const [quotes, setQuotes] = useState(initialQuotes)
   const first = initialQuotes.find(q => q.symbol === 'BTC') ?? initialQuotes[0]
   const [asset, setAsset] = useState(initialScenario?.asset ?? first?.symbol ?? 'CUSTOM')
   const [fields, setFields] = useState<Record<keyof DecisionInputs, string>>(initialScenario ? Object.fromEntries(Object.entries(initialScenario.inputs).map(([key,value]) => [key,String(value)])) as Record<keyof DecisionInputs,string> : { price: first ? String(first.price) : '', budget: '1000', feePercent: '0.1', movePercent: '20', stagedPrice: first ? String(Number((first.price * .95).toFixed(4))) : '', strike: first ? String(first.price) : '', premium: first ? String(Number((first.price * .05).toFixed(4))) : '', contractUnits: '1' })
   const [savedReference, setSavedReference] = useState<DecisionQuote | null | undefined>(initialScenario ? initialScenario.reference : undefined)
   const [openedName, setOpenedName] = useState(initialScenario?.name ?? '')
+  const [event, setEvent] = useState(initialScenario?.event ?? initialEvent ?? null)
   const [refreshing, setRefreshing] = useState(false), [message, setMessage] = useState('')
   const quote = savedReference === undefined ? quotes.find(q => q.symbol === asset) : savedReference
   const choices = quote && !quotes.some(row => row.symbol === quote.symbol) ? [...quotes,quote] : quotes
@@ -56,7 +58,7 @@ export function DecisionLab({ initialQuotes, initialScenario, savedError }: { in
   const curves = error ? [] : Array.from({ length: 41 }, (_, i) => ({ move: -50 + i * 2.5, rows: simulateDecision({ ...input, movePercent: -50 + i * 2.5 }) }))
   const values = curves.flatMap(c => c.rows.filter(r => r.available).map(r => r.profit)), low = Math.min(-input.budget * .1 || -1, ...values), high = Math.max(input.budget * .1 || 1, ...values)
   const y = (value: number) => 22 + (high - value) / (high - low) * 208
-  return <><div className={styles.lab}>
+  return <>{eventError&&<p role="status">{eventError}</p>}{event&&<section className={styles.event} aria-label="Decision event context"><span className="eyebrow">EVENT-LINKED DECISION</span><h2>{event.title}</h2><p>Calendar {event.precision==='date'?'date: '+new Date(event.scheduledAt).toISOString().slice(0,10)+' (no exact announcement time)': 'time: '+date(event.scheduledAt)}. <a href={event.sourceUrl} target="_blank" rel="noreferrer">{event.provider} source ↗</a> · checked {date(event.checkedAt)}.</p><p>Review reminder: {date(event.reviewAt)}, the first UTC midnight at least 24 hours after this calendar timestamp. It is a journal reminder, not an option expiry or a forecast. Date-only meetings have no precise release time.</p><p>Saving privately will preserve this event schedule with your assumptions. Later schedule changes do not rewrite the plan. A new event-linked plan must be saved before its event and verified against a recent official calendar check.</p><button className="outlineButton" onClick={()=>setEvent(null)}>Remove event from this working copy</button></section>}<div className={styles.lab}>
     <div className={styles.assumptions}><h2>1. Set your assumptions</h2>{savedError && <p role="status">{savedError} Your saved records have not been changed.</p>}{openedName && <p className={styles.note}>Started from saved “{openedName}”. Changes here do not alter the saved record.</p>}<label>Asset<select aria-label="Asset" value={asset} onChange={event => choose(event.target.value)}>{choices.map(q => <option value={q.symbol} key={q.symbol}>{q.label}</option>)}{asset !== 'CUSTOM' && !choices.some(q=>q.symbol===asset) && <option value={asset}>{asset} — no stored reference</option>}<option value="CUSTOM">Custom asset — enter a USD price</option></select></label>
       {quote ? <p className={styles.source}><Link href={quote.href}>{quote.label} history →</Link><br/>{quote.provider} · {date(quote.asOf)}<br/>Stored reference: {money(quote.price)}. {Number(fields.price) !== quote.price ? 'You are using an edited price.' : 'This is a stored observation, not an executable live quote.'}</p> : <p className={styles.source}>Manual reference. Use a price and contract terms that you can verify.</p>}
       <button className={styles.refresh} onClick={refresh} disabled={refreshing || asset === 'CUSTOM'}>{refreshing ? 'Checking stored quotes…' : 'Load latest stored reference'}</button>{message && <p role="status">{message}</p>}
@@ -73,5 +75,5 @@ export function DecisionLab({ initialQuotes, initialScenario, savedError }: { in
         <button className="goldButton" onClick={download}>Download this scenario</button><p className={styles.note}>The tool and download are free. Inputs stay in this browser tab unless you choose to save them to your private account below.</p>
       </>}
     </div>
-  </div><ScenarioLibrary capture={{asset,inputs:input,referenceAt:quote?.asOf??null,referencePrice:quote?.price??null,referenceProvider:quote?.provider??null,error}} onOpen={scenario=>{setAsset(scenario.asset);setOpenedName(scenario.name);setFields(Object.fromEntries(Object.entries(scenario.inputs).map(([key,value])=>[key,String(value)])) as Record<keyof DecisionInputs,string>);setSavedReference(scenario.reference);setMessage('Saved assumptions and original reference loaded. Use Load latest stored reference only if you want to change the reference.')}}/></>
+  </div><ScenarioLibrary capture={{asset,inputs:input,referenceAt:quote?.asOf??null,referencePrice:quote?.price??null,referenceProvider:quote?.provider??null,eventId:event?.id??null,eventRevision:event?eventRevision(event):null,error}} onOpen={scenario=>{setAsset(scenario.asset);setOpenedName(scenario.name);setEvent(scenario.event);setFields(Object.fromEntries(Object.entries(scenario.inputs).map(([key,value])=>[key,String(value)])) as Record<keyof DecisionInputs,string>);setSavedReference(scenario.reference);setMessage('Saved assumptions and original reference loaded. Use Load latest stored reference only if you want to change the reference.')}}/></>
 }

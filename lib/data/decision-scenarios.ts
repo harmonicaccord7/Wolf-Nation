@@ -1,6 +1,6 @@
 import { createClient } from '../supabase/server'
 import { savedScenario,scenarioId,SCENARIO_LIMIT } from '../tools/decision-scenarios'
-export const scenarioColumns='id,name,asset,inputs,reference,calculation_version,created_at'
+export const scenarioColumns='id,name,asset,inputs,reference,calculation_version,created_at,event_reference,review:decision_scenario_reviews(note,created_at)'
 export async function getSavedScenarios(requestedId?:string){
   const db=await createClient(),{data:{user}}=await db.auth.getUser()
   if(!user)return {authenticated:false as const,scenarios:[],error:null}
