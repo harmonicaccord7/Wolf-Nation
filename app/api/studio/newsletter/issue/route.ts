@@ -4,10 +4,18 @@ import { draftEdition, newsletterBackgroundVersion } from '../../../../../lib/ne
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 const fields = 'id,issue_key,title,dek,body,source_snapshot,issue_kind,issue_date,status,review_notes,reviewed_at,approved_at,published_at,updated_at,newsletter_deliveries(id,status,attempts,provider_message_id,last_error,sent_at)'
-export async function GET() {
+export async function GET(request: Request) {
   const { db, error } = await studioAccess(); if (error) return error
-  const result = await db.from('newsletter_issues').select(fields).order('issue_date', { ascending: false }).limit(30)
-  return result.error ? reply({ error: 'Newsletter workspace unavailable.' }, 503) : reply({ issues: result.data })
+  const params = new URL(request.url).searchParams
+  const state = params.get('state') || 'all'
+  const page = params.get('page') ?? '0'
+  if (!['all','draft','review','approved','published','archived'].includes(state) || !/^(0|[1-9]\d{0,4})$/.test(page))
+    return reply({ error: 'Invalid edition filter or page.' }, 400)
+  const offset = Number(page) * 30
+  let query = db.from('newsletter_issues').select(fields, { count: 'exact' })
+  if (state !== 'all') query = query.eq('status', state)
+  const result = await query.order('issue_date', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 29)
+  return result.error ? reply({ error: 'Newsletter workspace unavailable.' }, 503) : reply({ issues: result.data, total: result.count })
 }
 export async function POST(request: Request) {
   const { db, error } = await studioAccess(); if (error) return error

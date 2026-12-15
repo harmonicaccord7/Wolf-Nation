@@ -90,7 +90,14 @@ export async function evaluateBtc24Forward(modelValue: unknown, predictionValues
   const starts = [...windows].sort((a, b) => a - b)
   // Coverage is this version's issued span, not an assumption that an older
   // version kept running after retirement. Recency is shown separately.
-  const missingForecastDays = starts.length ? Math.max(0, Math.round((starts.at(-1)! - starts[0]) / DAY) + 1 - starts.length) : 0
+  const forecastGaps: { first: string; last: string; days: number }[] = []
+  let missingForecastDays = 0
+  for (let i = 1; i < starts.length; i++) {
+    const days = Math.round((starts[i] - starts[i - 1]) / DAY) - 1
+    if (days < 1) continue
+    missingForecastDays += days
+    forecastGaps.push({ first: iso(starts[i - 1] + DAY).slice(0, 10), last: iso(starts[i] - DAY).slice(0, 10), days })
+  }
   if (missingForecastDays) issue(`${missingForecastDays} daily forecast(s) are missing inside this version's issued span.`)
   if (missingOutcomes) issue(`${missingOutcomes} mature forecast(s) have no outcome recorded by the report cutoff.`)
   const metrics = !issues.length && scored.length ? {
@@ -101,7 +108,7 @@ export async function evaluateBtc24Forward(modelValue: unknown, predictionValues
   } : null
   return {
     asOf, modelId: model.id, modelVersion: model.version, ledgerComplete, forecasts: predictionValues.length,
-    mature, resolved: scored.length, pending, missingOutcomes, missingForecastDays, invalidRows,
+    mature, resolved: scored.length, pending, missingOutcomes, missingForecastDays, forecastGaps, invalidRows,
     firstTarget: starts.length ? iso(starts[0]) : null,
     lastTargetEnd: starts.length ? iso(starts.at(-1)! + DAY) : null,
     daysSinceLastTarget: starts.length && Number.isFinite(now) ? Math.max(0, Math.floor((now - starts.at(-1)! - DAY) / DAY)) : null,
