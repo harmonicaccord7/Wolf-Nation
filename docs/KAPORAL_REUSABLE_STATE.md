@@ -1,8 +1,22 @@
 # KAPORAL Reusable State
 
-Last operational refresh: 2026-10-15. Read the latest checkpoint, issue #22 and September 20 owner instruction before relying on historical release holds.
+Last operational refresh: 2026-12-15 (local candidate; not released). Read the latest checkpoint, issue #22 and September 20 owner instruction before relying on historical release holds.
 
 This file is a non-secret, reuse-first checkpoint for future KAPORAL engineering work. It intentionally excludes passwords, API secrets, service-role credentials, SMTP passwords and private tokens.
+
+## December 15 local acceptance update (supersedes October browser status)
+
+Verified main dcbf171a and its successful GitHub CI/Vercel status. No release of this candidate. The signed-out production desk requested sign-in. No editorial actions taken.
+
+The event journal rejects malformed precision and blank multiline reviews, and wraps mobile review buttons. Local build, typecheck, tools, billing sandbox, BTC24, newsletter and RLS checks passed. All 21 selected checks passed across desktop Chromium, phone Chromium and phone WebKit (7 each; separate WebKit rerun after host dependencies were restored). Local empty read fixtures and isolated scenario fixtures; Chromium substituted via @sparticuz/chromium, WebKit build 2359. These are emulations, not physical devices or authenticated production acceptance. Run unchanged CI and follow the October release sequence before merging.
+
+## October 19 prepared event-linked decision journal — not released
+
+- Remote main remains PR #48 merge `dcbf171a516e457fca2c02c7c8b3874f07c8482b`. Main CI `38696116050` and the intended Vercel status for `DTJVCvm87cF7QY9ppLoT7Dz9Hwnc` are successful. GitHub remains disconnected; no new push/PR/merge is claimed. The browser request timed out before inspecting any session; do not claim it is signed in/out.
+- A separate local branch, `develop/event-linked-scenarios`, prepares event → private assumptions → fixed review reminder → immutable personal review notes. The original calculation/reference pin, quota and source snapshots remain intact. Fresh official event checks and the selected time/precision/sequence are verified in the database; calendar changes cannot silently replace the chosen schedule. Reviews are private user observations, not verified outcomes or financial publications.
+- Additive migration `20261019200648_event_linked_decision_reviews.sql` is **not applied** to production. Isolated RLS/timing/source tests and actual handler/render fixtures pass, alongside original tools QA, typecheck, build and route/link checks. Local unsigned API requests return 401/no-store. Three-device browser cases are added but unrun because the browser download failed. Details and release sequence: `docs/EVENT_DECISION_JOURNAL_2026-10-19.md`.
+- Read-only database audit at 20:04 UTC: 44 newsletter drafts, zero published. At 20:16 UTC, all 46 upcoming stored events have recent checks across BLS, BEA and the Federal Reserve. The owner already reviewed prior newsletter content; genuine exact-edition editor/inbox acceptance still requires the working owner browser session. Free-plan leaked-password protection is still disabled; no plan purchase or billing-provider activation is authorized.
+- The separate October 16 `develop/btc24-v03-research` branch has the completed frozen nonlinear comparison and paid-value brief. It remains unpublished; do not drop its staged files or rerun/tune the inspected historical labels. The 51.68% historical hit rate accompanies worse probability scores and negative predefined cost cases, so the candidate stays archived/private. No 99.9% result, forward deployment, model registry or public prediction change is implied.
 
 ## October 15 offline subscription sandbox contract
 

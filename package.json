@@ -17,13 +17,13 @@
     "qa:browser": "playwright test",
     "qa:news-accounts": "node --experimental-strip-types scripts/news-account-qa.mjs && node --experimental-strip-types scripts/homepage-briefing-qa.mjs && node --experimental-strip-types scripts/journal-qa.mjs",
     "qa:billing": "node --experimental-strip-types scripts/billing-sandbox-qa.mjs",
-    "qa:tools": "node --experimental-strip-types scripts/decision-lab-qa.mjs && node --experimental-strip-types scripts/africa-tools-qa.mjs && node --experimental-strip-types scripts/decision-scenarios-qa.mjs && node --experimental-strip-types scripts/share-review-qa.mjs && npm run qa:billing"
+    "qa:tools": "node --experimental-strip-types scripts/decision-lab-qa.mjs && node --experimental-strip-types scripts/africa-tools-qa.mjs && node --experimental-strip-types scripts/decision-scenarios-qa.mjs && node --experimental-strip-types scripts/decision-events-qa.mjs && node --experimental-strip-types scripts/decision-review-route-qa.mjs && node --experimental-strip-types scripts/share-review-qa.mjs && npm run qa:billing"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.4",
     "@supabase/supabase-js": "2.112.3",
-    "fast-xml-parser": "5.11.1",
-    "next": "16.3.8",
+    "fast-xml-parser": "5.12.1",
+    "next": "16.5.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },

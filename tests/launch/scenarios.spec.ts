@@ -10,6 +10,9 @@ test('private scenario endpoints reject unsigned access without exposing records
   const result=await request.get('/tools/decision-lab?scenario=11111111-1111-1111-1111-111111111111')
   expect(result.headers()['cache-control']).toContain('no-store')
   expect(await result.text()).toContain('Sign in to open your private saved scenario.')
+  const review=await request.post('/api/account/scenarios/review',{data:{scenarioId:'11111111-1111-1111-1111-111111111111',note:'Unsigned attempt'}})
+  expect(review.status()).toBe(401);expect(review.headers()['cache-control']).toContain('no-store')
+  expect(await review.json()).toEqual({error:'Authentication required'})
 })
 test('saving as a guest preserves entries and offers sign-in in a new tab',async({page})=>{
   await page.goto('/tools/decision-lab')
@@ -22,6 +25,54 @@ test('saving as a guest preserves entries and offers sign-in in a new tab',async
   await expect(signIn).toHaveAttribute('href','/auth');await expect(signIn).toHaveAttribute('target','_blank')
   await expect(page.getByLabel('Reference price (USD)',{exact:true})).toHaveValue('100')
   await expect(page.getByRole('table',{name:'Decision comparison'})).toContainText('+$200.00')
+})
+test('event context is preserved and a due review is stored as private user notes (isolated API fixture)',async({page,isMobile})=>{
+  // This exercises the UI only; actual owner sessions and publication gates are separate.
+  const id='44444444-4444-4444-4444-444444444444',eventId='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+  const day=86400000,midnight=Math.floor(Date.now()/day)*day
+  const event={id:eventId,slug:'cpi-2026-10-10',kind:'cpi',title:'Synthetic calendar event',scheduledAt:new Date(midnight-3*day+12*3600000).toISOString(),precision:'minute',provider:'BLS',sourceUrl:'https://www.bls.gov/schedule/news_release/bls.ics',checkedAt:new Date(midnight-4*day).toISOString(),sequence:0,reviewAt:new Date(midnight-day).toISOString()}
+  let row:any={id,name:'Event decision fixture',asset:'CUSTOM',inputs:input,reference:null,calculationVersion:'decision-lab-1.0',createdAt:event.checkedAt,event,review:null}
+  const savedBodies:any[]=[]
+  await page.route('**/api/account/scenarios/review',async route=>{
+    const body=route.request().postDataJSON();expect(body.scenarioId).toBe(id)
+    row={...row,review:{note:body.note.trim(),createdAt:new Date().toISOString()}}
+    await route.fulfill({status:201,json:{review:row.review}})
+  })
+  await page.route('**/api/account/scenarios',async route=>{
+    if(route.request().method()==='POST'){
+      savedBodies.push(route.request().postDataJSON())
+      await route.fulfill({status:409,json:{error:'The event has passed. Remove it before saving a new plan.'}})
+    }else await route.fulfill({json:{scenarios:[row]}})
+  })
+  await page.goto('/tools/decision-lab')
+  const library=page.getByRole('region',{name:'Private saved scenarios'})
+  await library.getByRole('button',{name:'Load my saved scenarios',exact:true}).click()
+  await library.getByRole('button',{name:'Open Event decision fixture',exact:true}).click()
+  const context=page.getByRole('region',{name:'Decision event context'})
+  await expect(context).toContainText('Synthetic calendar event')
+  await expect(context.getByRole('link',{name:'BLS source ↗'})).toHaveAttribute('href',event.sourceUrl)
+  await expect(page.getByLabel('Reference price (USD)',{exact:true})).toHaveValue('100')
+  await library.getByRole('button',{name:'Save this scenario',exact:true}).click()
+  await expect(library).toContainText('The event has passed.')
+  expect(savedBodies[0].eventId).toBe(eventId)
+  expect(savedBodies[0].eventRevision).toBe([Date.parse(event.scheduledAt),'minute',0].join(':'))
+  await expect(context).toBeVisible()
+  const review=library.getByRole('region',{name:'Review of Event decision fixture'})
+  const note='I checked the release and the source date.\n<script>not executable</script>'
+  await review.getByLabel('Your review note').fill(note)
+  await review.getByRole('button',{name:'Save review for Event decision fixture',exact:true}).click()
+  await expect(review).toContainText(note)
+  await expect(review).toContainText('not verified market results')
+  await expect(review.locator('script')).toHaveCount(0)
+  await expect(review.getByRole('textbox')).toHaveCount(0)
+  await page.reload();await library.getByRole('button',{name:'Load my saved scenarios',exact:true}).click()
+  await expect(library.getByRole('region',{name:'Review of Event decision fixture'})).toContainText(note)
+  await library.getByRole('button',{name:'Open Event decision fixture',exact:true}).click()
+  await context.getByRole('button',{name:'Remove event from this working copy',exact:true}).click()
+  await expect(context).toHaveCount(0)
+  await expect(library.getByRole('link',{name:'Synthetic calendar event',exact:true})).toBeVisible()
+  if(isMobile)await page.setViewportSize({width:844,height:390})
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
 })
 test('save, reload, reopen, copy and delete use preserved assumptions (isolated API fixture)',async({page,isMobile})=>{
   // Browser-only fixture. PGlite separately verifies ownership and source checks.

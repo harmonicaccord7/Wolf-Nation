@@ -24,6 +24,7 @@ export default async function EventDetail({params}:{params:Promise<{slug:string}
   return <main className="eventDetail"><Header/><section className="eventDetailHero"><div className="shell">
     <Link href="/events" className="backLink">← Event desk</Link><span className="eyebrow">{event.kind.toUpperCase()} · {event.provider}</span><h1>{event.title}</h1>
     <EventTiming event={event}/>{event.databaseId&&<SaveToWatchlist eventId={event.databaseId}/>}
+    {event.databaseId&&event.status==='scheduled'&&!passed&&<p><Link className="goldButton" href={'/tools/decision-lab?event='+event.slug}>Plan a decision around this event →</Link></p>}
     <div className="eventFactGrid"><div><small>Prior</small><strong>{format(values?.prior)}</strong><span>Previous reference period, in the same units.</span></div>
       <div><small>Consensus</small><strong>{format(values?.consensus)}</strong><span>A timestamped expectations source is required to measure a surprise.</span></div>
       <div><small>Actual</small><strong>{values?.actual!=null?format(values.actual):passed?'Release value not yet attached':'Awaiting release'}</strong><span>{values?.referencePeriod??'Check the provider for the published figure.'}</span></div>
