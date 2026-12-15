@@ -55,6 +55,12 @@ assert.ok(report.metrics.costs[0].model.totalReturnPct > report.metrics.costs[2]
 assert.deepEqual(report.metrics.uncertainty, (await evaluateBtc24Forward(model, [...rows].reverse(), cutoff, true)).metrics.uncertainty)
 assert.equal(JSON.stringify({ model, rows }), original, 'Evaluation must not mutate frozen evidence')
 
+const interrupted = await evaluateBtc24Forward(model, rows.filter((_, i) => ![1, 4, 5, 6].includes(i)).reverse(), cutoff, true)
+const date = i => iso(start + i * DAY).slice(0,10)
+assert.deepEqual(interrupted.forecastGaps, [{ first: date(1), last: date(1), days: 1 }, { first: date(4), last: date(6), days: 3 }])
+assert.equal(interrupted.missingForecastDays, 4)
+assert.equal(interrupted.metrics, null)
+assert.equal(interrupted.gate, 'evidence-incomplete')
 const early = await evaluateBtc24Forward(model, rows.slice(0, 8), iso(start + 8 * DAY + 3600), true)
 assert.equal(early.gate, 'insufficient-evidence')
 assert.equal(early.metrics.uncertainty, null)

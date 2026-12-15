@@ -17,6 +17,11 @@ export default function ForwardEvidence({ report }: { report: Report }) {
       <div><dt>Issued span (UTC)</dt><dd>{report.firstTarget ?? 'Not started'} → {report.lastTargetEnd ?? '—'} (end exclusive)</dd></div>
       <div><dt>Evaluated span</dt><dd>{report.evaluatedStart ?? 'Not available'} → {report.evaluatedEnd ?? '—'} (end exclusive)</dd></div>
     </dl>
+    {report.forecastGaps.length > 0 && <details open>
+      <summary>Missing forecast dates (UTC)</summary>
+      <ul>{report.forecastGaps.map(gap => <li key={gap.first}>{gap.first}{gap.days > 1 ? ' through ' + gap.last : ''} · {gap.days} {gap.days === 1 ? 'day' : 'days'}</li>)}</ul>
+      <p>Check the worker and source history for these target dates. Never recreate calls after their outcomes are known.</p>
+    </details>}
     <p>Coverage refers to this version’s issued span, not an assumption that a retired model still runs.
       {!!report.daysSinceLastTarget && <> The last issued target ended {report.daysSinceLastTarget} complete day(s) ago; check whether this version is paused or retired.</>}</p>
     {report.issueCount > 0 && <div role="alert"><strong>Performance withheld: evidence needs attention.</strong><ul>{report.issues.map((message, i) => <li key={i}>{message}</li>)}</ul>{report.issueCount > report.issues.length && <p>{report.issueCount - report.issues.length} additional issue(s).</p>}</div>}
